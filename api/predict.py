@@ -66,6 +66,18 @@ class handler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Tweet text is required."})
             return
         self._send_json(200, run_predict(text, model))
+        
+        def do_GET(self):
+        html_path = BASE_DIR / "index.html"
+        if html_path.exists():
+            content = html_path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+        else:
+            self._send_json(200, {"status": "ok"})
 
     def _send_json(self, status_code, payload):
         raw = json.dumps(payload).encode("utf-8")
