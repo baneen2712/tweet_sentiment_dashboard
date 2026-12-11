@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tweet Sentiment Demo Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 16px; background: #f7f8fa; }
+    .card { background: #fff; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+    textarea { width: 100%; height: 100px; padding: 10px; font-size: 15px; border-radius: 6px; border: 1px solid #ccc; }
+    .row { display: flex; gap: 12px; margin-top: 14px; align-items: center; }
+    select, button { padding: 10px 16px; font-size: 15px; border-radius: 6px; border: 1px solid #ccc; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; }
+    .result { margin-top: 20px; padding: 14px; background: #f1f5f9; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Tweet Sentiment Dashboard (RNN vs LSTM)</h2>
+    <textarea id="tweetInput" placeholder="Yahan koi tweet likhein..."></textarea>
+    <div class="row">
+      <select id="modelSelect">
+        <option value="lstm">LSTM</option>
+        <option value="rnn">RNN</option>
+      </select>
+      <button onclick="predictDemo()">Predict Sentiment</button>
+    </div>
+    <div class="result" id="resultBox">
+      Result yahan nazar aayega.
+    </div>
+  </div>
+
+  <script>
+    <script>
+    async function predictDemo() {
+      const text = document.getElementById("tweetInput").value.trim();
+      const model = document.getElementById("modelSelect").value;
+      const box = document.getElementById("resultBox");
+
+      if (!text) {
+        box.innerText = "Pehle koi tweet likhein.";
+        return;
+      }
+
+      box.innerText = "Predicting...";
+
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, model })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          box.innerText = data.error || "Prediction mein masla aaya.";
+          return;
+        }
+
+        box.innerHTML =
+          `<strong>Model:</strong> ${data.model}<br/>` +
+          `<strong>Sentiment:</strong> ${data.prediction}<br/>` +
+          `<strong>Confidence:</strong> ${data.confidence}`;
+      } catch (err) {
+        box.innerText = "API reachable nahi hai (deploy ya local server ke baad kaam karega).";
+      }
+    }
+  </script>
+  </script>
+</body>
+</html>
