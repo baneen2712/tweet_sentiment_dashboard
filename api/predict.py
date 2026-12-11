@@ -2,29 +2,9 @@ import json
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 import re
-import torch
-import torch.nn as nn
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 LABELS = ["negative", "neutral", "positive"]
-
-
-class BiTextClassifier(nn.Module):
-    def __init__(self, vocab_size, embed_dim=128, hidden_dim=128, num_classes=3, cell_type="lstm", pad_idx=0):
-        super().__init__()
-        self.pad_idx = pad_idx
-        self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=pad_idx)
-        rnn_cls = nn.LSTM if cell_type.lower() == "lstm" else nn.GRU
-        self.rnn = rnn_cls(embed_dim, hidden_dim, batch_first=True, bidirectional=True)
-        self.fc = nn.Linear(hidden_dim * 2, num_classes)
-
-    def forward(self, x):
-        mask = (x != self.pad_idx).unsqueeze(-1).float()
-        emb = self.embedding(x) * mask
-        out, _ = self.rnn(emb)
-        out = out * mask
-        pooled = out.sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
-        return self.fc(pooled)
 
 
 def tokenize(text):
@@ -32,6 +12,26 @@ def tokenize(text):
 
 
 def run_predict(text, model_choice="lstm"):
+    import torch
+    import torch.nn as nn
+
+    class BiTextClassifier(nn.Module):
+        def __init__(self, vocab_size, embed_dim=128, hidden_dim=128, num_classes=3, cell_type="lstm", pad_idx=0):
+            super().__init__()
+            self.pad_idx = pad_idx
+            self.embedding = nn.Embedding(vocab_size, embed_dim, padding_idx=pad_idx)
+            rnn_cls = nn.LSTM if cell_type.lower() == "lstm" else nn.GRU
+            self.rnn = rnn_cls(embed_dim, hidden_dim, batch_first=True, bidirectional=True)
+            self.fc = nn.Linear(hidden_dim * 2, num_classes)
+
+        def forward(self, x):
+            mask = (x != self.pad_idx).unsqueeze(-1).float()
+            emb = self.embedding(x) * mask
+            out, _ = self.rnn(emb)
+            out = out * mask
+            pooled = out.sum(dim=1) / mask.sum(dim=1).clamp(min=1.0)
+            return self.fc(pooled)
+
     cell = "lstm" if model_choice.lower() == "lstm" else "rnn"
     weights_file = "lstm_tweet_eval.pt" if cell == "lstm" else "rnn_tweet_eval.pt"
     vocab = {"<pad>": 0, "<unk>": 1}
